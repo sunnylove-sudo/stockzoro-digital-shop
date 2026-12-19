@@ -30,13 +30,13 @@ import { execFile } from "node:child_process";
     }
 
     // Listen immediately on 0.0.0.0 so Railway/Render/Docker healthchecks pass in <1s
-    app.listen(port, "0.0.0.0", (err) => {
+    app.listen(port, "::", (err) => {
     if (err) {
       logger.error({ err }, "Error listening on port");
       process.exit(1);
     }
 
-    logger.info({ port, host: "0.0.0.0" }, "Server listening");
+    logger.info({ port, host: "::" }, "Server listening");
 
     ensureSchemaPushed()
       .then(() => seedDatabaseIfEmpty())
