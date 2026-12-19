@@ -1,0 +1,1407 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Pak Digital Shop Complete Bot & Reseller System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: analytics
+  - name: categories
+  - name: products
+  - name: inventory
+  - name: accounts
+  - name: wallets
+  - name: orders
+  - name: prebookings
+  - name: reseller
+  - name: broadcasts
+  - name: support
+  - name: system
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get dashboard KPI summary (sales, profit, orders, wallets, resellers, stock)
+      responses:
+        "200":
+          description: Summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/sales-chart:
+    get:
+      operationId: getSalesChart
+      tags: [analytics]
+      summary: Get daily revenue, profit, and order volume for charts
+      responses:
+        "200":
+          description: Daily sales series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SalesChartPoint"
+
+  /analytics/top-products:
+    get:
+      operationId: getTopProducts
+      tags: [analytics]
+      summary: Get top selling products with revenue and profit breakdown
+      responses:
+        "200":
+          description: Top products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TopProductMetric"
+
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all product categories
+      responses:
+        "200":
+          description: Categories list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+
+  /categories/{id}:
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Delete a category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products with stock counts
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a new digital product (optionally notifies all customers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      summary: Update a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /inventory:
+    get:
+      operationId: listInventory
+      tags: [inventory]
+      summary: List digital inventory items (keys, codes, accounts)
+      parameters:
+        - name: productId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Inventory list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /inventory/bulk:
+    post:
+      operationId: addInventoryBulk
+      tags: [inventory]
+      summary: Bulk add digital credentials/keys for a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryBulkInput"
+      responses:
+        "201":
+          description: Created inventory items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItem"
+
+  /inventory/{id}:
+    delete:
+      operationId: deleteInventoryItem
+      tags: [inventory]
+      summary: Delete an unused inventory item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounts]
+      summary: List customer and reseller accounts
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Accounts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+    post:
+      operationId: registerAccount
+      tags: [accounts]
+      summary: Register a new customer or reseller account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountInput"
+      responses:
+        "201":
+          description: Registered account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /accounts/{id}/approval:
+    patch:
+      operationId: updateAccountApproval
+      tags: [accounts]
+      summary: Approve, reject, or suspend a reseller or customer account
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountApprovalUpdate"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /wallets/deposits:
+    get:
+      operationId: listDeposits
+      tags: [wallets]
+      summary: List wallet deposit requests (Binance UID & USDT BEP20)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deposit list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WalletDeposit"
+    post:
+      operationId: createDeposit
+      tags: [wallets]
+      summary: Submit a wallet deposit (min $5 USDT; 0% fee for Binance UID, 0.25% fee for BEP20 with auto on-chain check)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "201":
+          description: Created deposit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletDeposit"
+
+  /wallets/deposits/{id}/verify:
+    patch:
+      operationId: verifyDeposit
+      tags: [wallets]
+      summary: Admin approve or reject a deposit request (credits wallet on approval)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositVerifyUpdate"
+      responses:
+        "200":
+          description: Verified deposit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletDeposit"
+
+  /wallets/adjust:
+    post:
+      operationId: adjustWalletBalance
+      tags: [wallets]
+      summary: Admin manual credit or debit to a customer or reseller wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WalletAdjustInput"
+      responses:
+        "200":
+          description: Updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /wallets/transactions:
+    get:
+      operationId: listWalletTransactions
+      tags: [wallets]
+      summary: List wallet ledger transactions
+      parameters:
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Wallet transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WalletTransaction"
+
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List all orders (customer, reseller, API, telegram)
+      parameters:
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: channel
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a new digital order (auto-assigns inventory if available, deducts wallet)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Created order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}/deliver:
+    patch:
+      operationId: deliverOrderManually
+      tags: [orders]
+      summary: Manually deliver credentials or mark an order delivered/refunded
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderDeliverUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /prebookings:
+    get:
+      operationId: listPrebookings
+      tags: [prebookings]
+      summary: List reseller pre-bookings
+      parameters:
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pre-bookings list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prebooking"
+    post:
+      operationId: createPrebooking
+      tags: [prebookings]
+      summary: Create a reseller pre-booking for upcoming or out-of-stock products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrebookingInput"
+      responses:
+        "201":
+          description: Created pre-booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prebooking"
+
+  /prebookings/{id}/fulfill:
+    patch:
+      operationId: fulfillPrebooking
+      tags: [prebookings]
+      summary: Fulfill or cancel a reseller pre-booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrebookingFulfillUpdate"
+      responses:
+        "200":
+          description: Updated pre-booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prebooking"
+
+  /reseller/api-keys:
+    get:
+      operationId: listApiKeys
+      tags: [reseller]
+      summary: List reseller API keys
+      parameters:
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: API keys list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResellerApiKey"
+    post:
+      operationId: createApiKey
+      tags: [reseller]
+      summary: Generate a new unique API key for an approved reseller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyInput"
+      responses:
+        "201":
+          description: Created API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResellerApiKey"
+
+  /reseller/api-keys/{id}:
+    delete:
+      operationId: revokeApiKey
+      tags: [reseller]
+      summary: Revoke a reseller API key
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActionResult"
+
+  /reseller/api-usage:
+    get:
+      operationId: getApiUsageStats
+      tags: [reseller]
+      summary: Get reseller API usage statistics and recent API call logs
+      parameters:
+        - name: accountId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: API usage stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiUsageReport"
+
+  /broadcasts:
+    get:
+      operationId: listBroadcasts
+      tags: [broadcasts]
+      summary: List sent broadcasts and automated notifications
+      responses:
+        "200":
+          description: Broadcast history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Broadcast"
+    post:
+      operationId: sendBroadcast
+      tags: [broadcasts]
+      summary: Send a bulk broadcast message to customers, resellers, or all users
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BroadcastInput"
+      responses:
+        "201":
+          description: Broadcast sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Broadcast"
+
+  /support/tickets:
+    get:
+      operationId: listSupportTickets
+      tags: [support]
+      summary: List Telegram Support Bot tickets
+      responses:
+        "200":
+          description: Support tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupportTicket"
+    post:
+      operationId: createSupportTicket
+      tags: [support]
+      summary: Create a support ticket from customer or Telegram bot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportTicketInput"
+      responses:
+        "201":
+          description: Created ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicket"
+
+  /support/tickets/{id}:
+    patch:
+      operationId: replySupportTicket
+      tags: [support]
+      summary: Reply to and update status of a support ticket
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupportTicketReply"
+      responses:
+        "200":
+          description: Updated ticket
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupportTicket"
+
+  /bot/command:
+    post:
+      operationId: executeBotCommand
+      tags: [system]
+      summary: Run a Telegram Customer Bot command (/start, /shop, /wallet, /orders, /profile, /support)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BotCommandInput"
+      responses:
+        "200":
+          description: Bot response message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotCommandResponse"
+
+  /activity-logs:
+    get:
+      operationId: listActivityLogs
+      tags: [system]
+      summary: List system activity logs and audit trail
+      responses:
+        "200":
+          description: Activity logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityLog"
+
+  /system/settings:
+    get:
+      operationId: getSystemSettings
+      tags: [system]
+      summary: Get store settings, payment config, maintenance mode, notification controls, and bot status
+      responses:
+        "200":
+          description: System settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSettings"
+    patch:
+      operationId: updateSystemSettings
+      tags: [system]
+      summary: Update store settings, maintenance mode, and notification controls
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SystemSettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSettings"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    ActionResult:
+      type: object
+      required: [success, message]
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+
+    AnalyticsSummary:
+      type: object
+      required:
+        - totalRevenue
+        - totalProfit
+        - totalOrders
+        - pendingOrders
+        - pendingDeposits
+        - activeCustomers
+        - approvedResellers
+        - pendingResellers
+        - totalCustomerWalletBalance
+        - totalResellerWalletBalance
+        - availableInventoryCount
+        - apiCallsToday
+      properties:
+        totalRevenue: { type: number }
+        totalProfit: { type: number }
+        totalOrders: { type: integer }
+        pendingOrders: { type: integer }
+        pendingDeposits: { type: integer }
+        activeCustomers: { type: integer }
+        approvedResellers: { type: integer }
+        pendingResellers: { type: integer }
+        totalCustomerWalletBalance: { type: number }
+        totalResellerWalletBalance: { type: number }
+        availableInventoryCount: { type: integer }
+        apiCallsToday: { type: integer }
+
+    SalesChartPoint:
+      type: object
+      required: [date, revenue, profit, orders]
+      properties:
+        date: { type: string }
+        revenue: { type: number }
+        profit: { type: number }
+        orders: { type: integer }
+
+    TopProductMetric:
+      type: object
+      required: [productId, productName, categoryName, unitsSold, revenue, profit]
+      properties:
+        productId: { type: integer }
+        productName: { type: string }
+        categoryName: { type: string }
+        unitsSold: { type: integer }
+        revenue: { type: number }
+        profit: { type: number }
+
+    Category:
+      type: object
+      required: [id, name, slug, description, productCount]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        slug: { type: string }
+        description: { type: ["string", "null"] }
+        productCount: { type: integer }
+
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+
+    Product:
+      type: object
+      required:
+        - id
+        - categoryId
+        - categoryName
+        - name
+        - description
+        - retailPrice
+        - wholesalePrice
+        - costPrice
+        - discountPercent
+        - effectiveRetailPrice
+        - deliveryType
+        - allowPrebooking
+        - isActive
+        - stockCount
+        - createdAt
+      properties:
+        id: { type: integer }
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        name: { type: string }
+        description: { type: string }
+        customEmojiId: { type: ["string", "null"] }
+        retailPrice: { type: number }
+        wholesalePrice: { type: number }
+        costPrice: { type: number }
+        discountPercent: { type: number }
+        effectiveRetailPrice: { type: number }
+        deliveryType: { type: string, enum: [auto, manual] }
+        allowPrebooking: { type: boolean }
+        isActive: { type: boolean }
+        stockCount: { type: integer }
+        createdAt: { type: string }
+
+    ProductInput:
+      type: object
+      required: [categoryId, name, retailPrice, wholesalePrice, costPrice]
+      properties:
+        categoryId: { type: integer }
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        customEmojiId: { type: string }
+        retailPrice: { type: number, minimum: 0.01 }
+        wholesalePrice: { type: number, minimum: 0.01 }
+        costPrice: { type: number, minimum: 0 }
+        discountPercent: { type: number, minimum: 0, maximum: 90 }
+        deliveryType: { type: string, enum: [auto, manual] }
+        allowPrebooking: { type: boolean }
+        notifyCustomers: { type: boolean }
+
+    ProductUpdate:
+      type: object
+      properties:
+        categoryId: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        customEmojiId: { type: ["string", "null"] }
+        retailPrice: { type: number }
+        wholesalePrice: { type: number }
+        costPrice: { type: number }
+        discountPercent: { type: number }
+        deliveryType: { type: string, enum: [auto, manual] }
+        allowPrebooking: { type: boolean }
+        isActive: { type: boolean }
+
+    InventoryItem:
+      type: object
+      required: [id, productId, productName, credentialPayload, status, createdAt]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        productName: { type: string }
+        credentialPayload: { type: string }
+        status: { type: string, enum: [available, assigned, revoked] }
+        assignedOrderId: { type: ["integer", "null"] }
+        createdAt: { type: string }
+
+    InventoryBulkInput:
+      type: object
+      required: [productId, credentials]
+      properties:
+        productId: { type: integer }
+        credentials:
+          type: array
+          items: { type: string }
+          minItems: 1
+
+    Account:
+      type: object
+      required:
+        - id
+        - name
+        - role
+        - status
+        - walletBalance
+        - totalSpent
+        - ordersCount
+        - createdAt
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: ["string", "null"] }
+        telegramUsername: { type: ["string", "null"] }
+        telegramChatId: { type: ["string", "null"] }
+        role: { type: string, enum: [customer, reseller] }
+        status: { type: string, enum: [active, pending, suspended, rejected] }
+        walletBalance: { type: number }
+        totalSpent: { type: number }
+        ordersCount: { type: integer }
+        businessName: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    AccountInput:
+      type: object
+      required: [name, role]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string }
+        telegramUsername: { type: string }
+        telegramChatId: { type: string }
+        role: { type: string, enum: [customer, reseller] }
+        businessName: { type: string }
+
+    AccountApprovalUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [active, pending, suspended, rejected] }
+
+    WalletDeposit:
+      type: object
+      required:
+        - id
+        - accountId
+        - accountName
+        - accountRole
+        - method
+        - amount
+        - feeAmount
+        - netCredit
+        - referenceId
+        - status
+        - createdAt
+      properties:
+        id: { type: integer }
+        accountId: { type: integer }
+        accountName: { type: string }
+        accountRole: { type: string }
+        method: { type: string, enum: [binance_uid, usdt_bep20] }
+        amount: { type: number }
+        exactAmount: { type: ["number", "null"] }
+        feeAmount: { type: number }
+        netCredit: { type: number }
+        referenceId: { type: string }
+        txHash: { type: ["string", "null"] }
+        status: { type: string, enum: [pending, verified, rejected, expired] }
+        verificationNote: { type: ["string", "null"] }
+        expiresAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+        verifiedAt: { type: ["string", "null"] }
+
+    DepositInput:
+      type: object
+      required: [accountId, method, amount]
+      properties:
+        accountId: { type: integer }
+        method: { type: string, enum: [binance_uid, usdt_bep20] }
+        amount: { type: number, minimum: 5 }
+        referenceId: { type: string }
+
+    DepositVerifyUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [verified, rejected] }
+        verificationNote: { type: string }
+
+    WalletAdjustInput:
+      type: object
+      required: [accountId, type, amount, reason]
+      properties:
+        accountId: { type: integer }
+        type: { type: string, enum: [credit, debit] }
+        amount: { type: number, minimum: 0.01 }
+        reason: { type: string, minLength: 1 }
+
+    WalletTransaction:
+      type: object
+      required: [id, accountId, accountName, accountRole, type, amount, balanceAfter, description, createdAt]
+      properties:
+        id: { type: integer }
+        accountId: { type: integer }
+        accountName: { type: string }
+        accountRole: { type: string }
+        type: { type: string }
+        amount: { type: number }
+        balanceAfter: { type: number }
+        description: { type: string }
+        createdAt: { type: string }
+
+    Order:
+      type: object
+      required:
+        - id
+        - orderCode
+        - accountId
+        - accountName
+        - accountRole
+        - productId
+        - productName
+        - quantity
+        - unitPrice
+        - totalAmount
+        - profitAmount
+        - channel
+        - deliveryType
+        - status
+        - createdAt
+      properties:
+        id: { type: integer }
+        orderCode: { type: string }
+        accountId: { type: integer }
+        accountName: { type: string }
+        accountRole: { type: string }
+        productId: { type: integer }
+        productName: { type: string }
+        quantity: { type: integer }
+        unitPrice: { type: number }
+        totalAmount: { type: number }
+        profitAmount: { type: number }
+        channel: { type: string, enum: [web, telegram, api] }
+        deliveryType: { type: string, enum: [auto, manual] }
+        status: { type: string, enum: [pending, delivered, refunded, cancelled] }
+        deliveredPayload: { type: ["string", "null"] }
+        createdAt: { type: string }
+        deliveredAt: { type: ["string", "null"] }
+
+    OrderInput:
+      type: object
+      required: [accountId, productId, quantity]
+      properties:
+        accountId: { type: integer }
+        productId: { type: integer }
+        quantity: { type: integer, minimum: 1 }
+        channel: { type: string, enum: [web, telegram, api] }
+
+    OrderDeliverUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [delivered, refunded, cancelled] }
+        deliveredPayload: { type: string }
+
+    Prebooking:
+      type: object
+      required: [id, accountId, accountName, productId, productName, quantity, unitWholesalePrice, reservedAmount, status, createdAt]
+      properties:
+        id: { type: integer }
+        accountId: { type: integer }
+        accountName: { type: string }
+        productId: { type: integer }
+        productName: { type: string }
+        quantity: { type: integer }
+        unitWholesalePrice: { type: number }
+        reservedAmount: { type: number }
+        status: { type: string, enum: [reserved, fulfilled, cancelled] }
+        notes: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    PrebookingInput:
+      type: object
+      required: [accountId, productId, quantity]
+      properties:
+        accountId: { type: integer }
+        productId: { type: integer }
+        quantity: { type: integer, minimum: 1 }
+        notes: { type: string }
+
+    PrebookingFulfillUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [fulfilled, cancelled] }
+        deliveredPayload: { type: string }
+
+    ResellerApiKey:
+      type: object
+      required: [id, accountId, accountName, label, keyPrefix, isActive, requestCount, createdAt]
+      properties:
+        id: { type: integer }
+        accountId: { type: integer }
+        accountName: { type: string }
+        label: { type: string }
+        keyPrefix: { type: string }
+        rawKey: { type: ["string", "null"] }
+        webhookUrl: { type: ["string", "null"] }
+        isActive: { type: boolean }
+        requestCount: { type: integer }
+        lastUsedAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+
+    ApiKeyInput:
+      type: object
+      required: [accountId, label]
+      properties:
+        accountId: { type: integer }
+        label: { type: string, minLength: 1 }
+        webhookUrl: { type: string }
+
+    ApiUsageLog:
+      type: object
+      required: [id, accountId, accountName, endpoint, method, statusCode, latencyMs, createdAt]
+      properties:
+        id: { type: integer }
+        accountId: { type: integer }
+        accountName: { type: string }
+        endpoint: { type: string }
+        method: { type: string }
+        statusCode: { type: integer }
+        latencyMs: { type: integer }
+        createdAt: { type: string }
+
+    ApiUsageReport:
+      type: object
+      required: [totalRequests, successRate, avgLatencyMs, ordersViaApi, recentLogs]
+      properties:
+        totalRequests: { type: integer }
+        successRate: { type: number }
+        avgLatencyMs: { type: number }
+        ordersViaApi: { type: integer }
+        recentLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiUsageLog"
+
+    Broadcast:
+      type: object
+      required: [id, title, message, audience, recipientCount, channel, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        message: { type: string }
+        audience: { type: string, enum: [all, customers, resellers] }
+        recipientCount: { type: integer }
+        channel: { type: string }
+        createdAt: { type: string }
+
+    BroadcastInput:
+      type: object
+      required: [title, message, audience]
+      properties:
+        title: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1 }
+        audience: { type: string, enum: [all, customers, resellers] }
+
+    SupportTicket:
+      type: object
+      required: [id, accountId, accountName, telegramUsername, subject, message, status, createdAt]
+      properties:
+        id: { type: integer }
+        accountId: { type: ["integer", "null"] }
+        accountName: { type: string }
+        telegramUsername: { type: ["string", "null"] }
+        subject: { type: string }
+        message: { type: string }
+        adminReply: { type: ["string", "null"] }
+        status: { type: string, enum: [open, answered, closed] }
+        createdAt: { type: string }
+
+    SupportTicketInput:
+      type: object
+      required: [accountName, subject, message]
+      properties:
+        accountId: { type: integer }
+        accountName: { type: string, minLength: 1 }
+        telegramUsername: { type: string }
+        subject: { type: string, minLength: 1 }
+        message: { type: string, minLength: 1 }
+
+    SupportTicketReply:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, answered, closed] }
+        adminReply: { type: string }
+
+    BotCommandInput:
+      type: object
+      required: [command]
+      properties:
+        command: { type: string }
+        accountId: { type: integer }
+
+    BotInlineButton:
+      type: object
+      required: [text, callbackData]
+      properties:
+        text: { type: string }
+        callbackData: { type: string }
+        customEmojiId: { type: ["string", "null"] }
+        url: { type: ["string", "null"] }
+
+    BotCommandResponse:
+      type: object
+      required: [command, replyText, quickActions]
+      properties:
+        command: { type: string }
+        replyText: { type: string }
+        emojiId: { type: ["string", "null"] }
+        quickActions:
+          type: array
+          items: { type: string }
+        inlineButtons:
+          type: array
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/BotInlineButton"
+
+    ActivityLog:
+      type: object
+      required: [id, actor, action, category, details, createdAt]
+      properties:
+        id: { type: integer }
+        actor: { type: string }
+        action: { type: string }
+        category: { type: string }
+        details: { type: string }
+        createdAt: { type: string }
+
+    SystemSettings:
+      type: object
+      required:
+        - storeName
+        - maintenanceMode
+        - maintenanceMessage
+        - adminNotificationsEnabled
+        - newProductNotifyEnabled
+        - binanceUid
+        - bep20Address
+        - minDepositUsd
+        - bep20FeePercent
+        - paymentWindowMinutes
+        - bscScannerActive
+        - bscScanKeyConfigured
+        - telegramBotUsername
+        - supportBotUsername
+        - telegramBotConnected
+        - botWelcomeMessage
+        - paymentInstructions
+        - forceJoinEnabled
+        - forceJoinMessage
+        - googleDriveFolderId
+        - autoBackupEnabled
+      properties:
+        storeName: { type: string }
+        maintenanceMode: { type: boolean }
+        maintenanceMessage: { type: string }
+        adminNotificationsEnabled: { type: boolean }
+        newProductNotifyEnabled: { type: boolean }
+        binanceUid: { type: string }
+        bep20Address: { type: string }
+        minDepositUsd: { type: number }
+        bep20FeePercent: { type: number }
+        paymentWindowMinutes: { type: integer }
+        bscScannerActive: { type: boolean }
+        bscScanKeyConfigured: { type: boolean }
+        telegramBotUsername: { type: string }
+        supportBotUsername: { type: string }
+        telegramBotConnected: { type: boolean }
+        telegramBotTokenMask: { type: ["string", "null"] }
+        bscScanApiKeyMask: { type: ["string", "null"] }
+        botStartEmojiId: { type: ["string", "null"] }
+        botWelcomeMessage: { type: string }
+        searchEmojiId: { type: ["string", "null"] }
+        availableEmojiId: { type: ["string", "null"] }
+        paymentEmojiId: { type: ["string", "null"] }
+        paymentInstructions: { type: string }
+        forceJoinEnabled: { type: boolean }
+        forceJoinChannel: { type: ["string", "null"] }
+        forceJoinUrl: { type: ["string", "null"] }
+        forceJoinEmojiId: { type: ["string", "null"] }
+        forceJoinMessage: { type: string }
+        googleDriveFolderId: { type: ["string", "null"] }
+        autoBackupEnabled: { type: boolean }
+        lastBackupAt: { type: ["string", "null"] }
+
+    SystemSettingsUpdate:
+      type: object
+      properties:
+        storeName: { type: string }
+        maintenanceMode: { type: boolean }
+        maintenanceMessage: { type: string }
+        adminNotificationsEnabled: { type: boolean }
+        newProductNotifyEnabled: { type: boolean }
+        binanceUid: { type: string }
+        bep20Address: { type: string }
+        paymentWindowMinutes: { type: integer, minimum: 1, maximum: 60 }
+        bscScannerActive: { type: boolean }
+        telegramBotUsername: { type: string }
+        supportBotUsername: { type: string }
+        telegramBotToken: { type: ["string", "null"] }
+        bscScanApiKey: { type: ["string", "null"] }
+        botStartEmojiId: { type: ["string", "null"] }
+        botWelcomeMessage: { type: string }
+        searchEmojiId: { type: ["string", "null"] }
+        availableEmojiId: { type: ["string", "null"] }
+        paymentEmojiId: { type: ["string", "null"] }
+        paymentInstructions: { type: string }
+        forceJoinEnabled: { type: boolean }
+        forceJoinChannel: { type: ["string", "null"] }
+        forceJoinUrl: { type: ["string", "null"] }
+        forceJoinEmojiId: { type: ["string", "null"] }
+        forceJoinMessage: { type: string }
+        googleDriveFolderId: { type: string }
+        autoBackupEnabled: { type: boolean }

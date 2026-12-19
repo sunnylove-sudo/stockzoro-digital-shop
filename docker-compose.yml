@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stockzoro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme_strong_password}
+      POSTGRES_DB: stockzoro
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stockzoro"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATABASE_URL: postgresql://stockzoro:${POSTGRES_PASSWORD:-changeme_strong_password}@postgres:5432/stockzoro
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-https://yourdomain.com}
+      SESSION_SECRET: ${SESSION_SECRET:-replace-with-64-char-random-secret}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      BSCSCAN_API_KEY: ${BSCSCAN_API_KEY:-}
+
+volumes:
+  pgdata:
