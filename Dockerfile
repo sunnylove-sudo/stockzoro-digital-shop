@@ -30,4 +30,4 @@ COPY --from=builder /app/artifacts/api-server/dist ./artifacts/api-server/dist
 COPY --from=builder /app/artifacts/pak-digital-shop/dist/public ./artifacts/pak-digital-shop/dist/public
 
 EXPOSE 8080
-CMD ["sh", "-c", "pnpm --filter @workspace/db run push --force || true; node artifacts/api-server/dist/index.cjs"]
+CMD ["sh", "-c", "pnpm --filter @workspace/db run push --force || true; node artifacts/api-server/dist/index.mjs"]
