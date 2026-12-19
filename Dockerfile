@@ -19,5 +19,5 @@ FROM node:22-alpine AS builder
 
     ENV NODE_ENV=production
     EXPOSE 8080
-    CMD ["node", "artifacts/api-server/dist/index.cjs"]
+    CMD ["node", "artifacts/api-server/dist/index.mjs"]
     
